@@ -64,6 +64,11 @@ analytics.{$KOMETA_DOMAIN:kometa.wiki} {
     reverse_proxy plausible:8000
 }
 
+# GoatCounter (lightweight analytics, trial alongside Plausible)
+stats.{$KOMETA_DOMAIN:kometa.wiki} {
+    reverse_proxy goatcounter:8080
+}
+
 transfer.{$KOMETA_DOMAIN:kometa.wiki} {
     # Handle errors
     handle_errors {

@@ -590,10 +590,65 @@ services:
       resources:
         limits:
           cpus: "1.50"
-          memory: 1G
+          # 1G was being OOM-killed (BEAM sits at ~1GiB even at ~120 events/day).
+          # Stopgap while GoatCounter is trialled as a replacement.
+          memory: 1536M
           pids: 256
         reservations:
           memory: 256M
+
+  # Lightweight Plausible replacement under trial. Served at stats.kometa.wiki via Caddy.
+  # Uses Postgres (goatcounter-db): with SQLite, bulk backfills lost stats updates to
+  # "database is locked". GOATCOUNTER_DB comes from the env file.
+  goatcounter:
+    image: arp242/goatcounter:2.7.0
+    container_name: goatcounter
+    restart: always
+    logging: *default-logging
+    command: ["serve", "-automigrate", "-listen", ":8080", "-tls", "http"]
+    env_file:
+      - ../goatcounter/goatcounter.env
+    depends_on:
+      goatcounter-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "-O", "/dev/null", "http://127.0.0.1:8080/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+          pids: 64
+        reservations:
+          memory: 32M
+
+  goatcounter-db:
+    image: postgres:18-alpine
+    container_name: goatcounter-db
+    restart: always
+    logging: *default-logging
+    env_file:
+      - ../goatcounter/goatcounter.env
+    volumes:
+      - goatcounter-pg-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 256M
+          pids: 128
+        reservations:
+          memory: 64M
 
   cache:
     image: valkey/valkey:9.0.3
@@ -700,6 +755,7 @@ volumes:
   event-data:
   event-logs:
   plausible-data:
+  goatcounter-pg-data:
   weblate-cache:
     external: true
     name: kometa-utilities_weblate-cache

@@ -81,6 +81,15 @@ transfer.{$KOMETA_DOMAIN:kometa.wiki} {
         }
     }
 
+    # Cap each upload at 100 MB (transfer.sh has no size limit of its own set).
+    # Reject a declared oversize body up front: transfer.sh keeps a truncated
+    # file if a Content-Length upload is cut off mid-stream by max_size.
+    @toobig expression `{http.request.header.Content-Length}.size() > 0 && int({http.request.header.Content-Length}) > 104857600`
+    respond @toobig "Upload too large: the limit is 100 MB." 413
+    request_body {
+        max_size 100MB
+    }
+
     reverse_proxy transfer:8080
 }
 

@@ -81,7 +81,7 @@ docker exec simkl-service tar --exclude=simkl.db -C /app/data -cf - . \
     | zstd -q -T0 -3 -o "${STAGE_DIR}/simkl-data.tar.zst"
 docker exec kometa-utilities-weblate-1 tar -C /app -cf - data \
     | zstd -q -T0 -3 -o "${STAGE_DIR}/weblate-data.tar.zst"
-docker exec plausible tar -C /var/lib/plausible -cf - . \
+docker run --rm --volumes-from plausible --entrypoint tar caddy:latest -C /var/lib/plausible -cf - . \
     | zstd -q -T0 -3 -o "${STAGE_DIR}/plausible-data.tar.zst"
 docker exec caddy tar -C / -cf - data config \
     | zstd -q -T0 -3 -o "${STAGE_DIR}/caddy-data.tar.zst"

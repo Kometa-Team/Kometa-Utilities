@@ -426,7 +426,7 @@ services:
       resources:
         limits:
           cpus: "2.00"
-          memory: 2G
+          memory: 1G
           pids: 2048
         reservations:
           memory: 512M
@@ -560,7 +560,7 @@ services:
       resources:
         limits:
           cpus: "2.00"
-          memory: 2G
+          memory: 1G
           pids: 1536
         reservations:
           memory: 512M
@@ -569,7 +569,9 @@ services:
     image: ghcr.io/plausible/community-edition:v3.2.0
     user: "999:65533"
     container_name: plausible
-    restart: always
+    # Retired: compromised (miner) 2026-12-02. The profile stops `up -d` starting it.
+    profiles: ["retired"]
+    restart: "no"
     logging: *default-logging
     command: sh -c "/entrypoint.sh db createdb && /entrypoint.sh db migrate && /entrypoint.sh run"
     depends_on:
@@ -597,9 +599,10 @@ services:
       resources:
         limits:
           cpus: "1.50"
-          # 1G was being OOM-killed (BEAM sits at ~1GiB even at ~120 events/day).
+          # Real usage is ~220-450MiB. Earlier OOM kills (2026-12-01) were an XMRig miner
+          # ("linuxsys") inside the container, not Plausible; keep the limit tight.
           # Stopgap while GoatCounter is trialled as a replacement.
-          memory: 1536M
+          memory: 1G
           pids: 256
         reservations:
           memory: 256M

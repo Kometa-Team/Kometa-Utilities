@@ -69,11 +69,18 @@ services:
       context: ./transfer-service
       dockerfile: Dockerfile
     container_name: transfer
-    ports:
-      - "8080:8080"
+    environment:
+      # Enforced by transfer-service/entrypoint.go (transfer.sh's own
+      # --rate-limit flag does not enforce anything). Limits are per IP per window.
+      UPLOAD_LIMIT: "5"
+      POSTER_UPLOAD_LIMIT: "1000"   # Kometa Silo posters: PUT kometa-poster-*.jpg/png
+      POSTER_MAX_MB: "20"           # larger "posters" count as ordinary uploads
+      UPLOAD_LIMIT_WINDOW: 24h
+      POSTER_DELETE_AFTER: 10m      # delete a poster this long after Silo fetches it
     volumes:
       - transfer-data:/data
       - transfer-tmp:/tmp/transfer
+      - transfer-ratelimit:/ratelimit
     secrets:
       - virustotal_key
     command:
@@ -693,6 +700,7 @@ volumes:
   caddy_config:
   transfer-data:
   transfer-tmp:
+  transfer-ratelimit:
   clamav-socket:
   clamav-db:
   db-data:

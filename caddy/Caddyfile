@@ -61,7 +61,26 @@ analytics.{$KOMETA_DOMAIN:kometa.wiki} {
         }
     }
 
-    reverse_proxy plausible:8000
+    # Plausible is retired (compromised 2026-12-02). Pages still carrying its tag
+    # get a small script that reports to GoatCounter instead.
+    @script path /js/script*.js /js/plausible*.js
+    handle @script {
+        root * /etc/caddy/static
+        rewrite * /plausible-shim.js
+        header Access-Control-Allow-Origin "*"
+        header Cache-Control "public, max-age=3600"
+        file_server
+    }
+
+    # Browsers with the old script cached: accept and discard.
+    handle /api/event {
+        header Access-Control-Allow-Origin "*"
+        respond "ok" 202
+    }
+
+    handle {
+        redir https://stats.{$KOMETA_DOMAIN:kometa.wiki}/ 302
+    }
 }
 
 # GoatCounter (lightweight analytics, trial alongside Plausible)
